@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cobras em Duelo</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#12142b;color:#eef0ff;font-family:system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#1c1f42}
+h1{margin:0;font-size:1.3rem;color:#5ee6e0}
+main{max-width:832px;margin:0 auto;padding:16px}
+button,input{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #454a85}
+button{background:#5ee6e0;color:#0c1b2a;border:0;font-weight:600;cursor:pointer}
+input{background:#12142b;color:#eef0ff;width:100%}
+.caixa{background:#1c1f42;padding:16px;border-radius:12px}
+.duas{display:flex;gap:16px;flex-wrap:wrap}.duas>.conta{flex:1 1 260px;display:grid;gap:8px;align-content:start}
+#hud{display:flex;gap:18px;flex-wrap:wrap;font-weight:600;margin-bottom:8px}
+#palco{position:relative}
+canvas{display:block;width:100%;height:auto;background:#191c3a;border-radius:8px}
+#painel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;background:#0c0e22e0;border-radius:8px;overflow:auto}
+#painel h2,#painel p{margin:6px}
+.dica{color:#aeb3e0;font-size:.92rem}#aviso{color:#ff9a9a;min-height:1.2em;text-align:center;margin:0 0 8px}
+.rolagem{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-bottom:12px}td,th{padding:6px;border-bottom:1px solid #33376b;text-align:left}
+dialog{background:#1c1f42;color:#eef0ff;border:2px solid #5ee6e0;border-radius:12px;max-width:560px;width:92%}dialog::backdrop{background:#000a}
+.msg{color:#ff5d6c;font-weight:700;margin:0;min-height:1.2em}
+#btJogar{display:block;width:100%;margin-top:16px;font-size:1.15rem;padding:14px}
+#toque{display:none;justify-content:space-between;gap:8px;margin-top:10px;user-select:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);gap:4px;touch-action:none}.pad button{padding:12px 0;touch-action:none}
+@media (pointer:coarse){#toque{display:flex;flex-wrap:wrap}}
+
+body{background:#3b3f4a;color:#0f380f;font-family:"Courier New",monospace;font-weight:700}
+header{max-width:860px;margin:14px auto 0;background:#c4c7b8;border-radius:18px 18px 0 0}
+h1{color:#5b1f55;font-style:italic;text-transform:uppercase}
+main{max-width:860px;background:#c4c7b8;border-radius:0 0 80px 18px;padding-bottom:40px}
+button{background:#8b2f5a;color:#fff;border-radius:999px;border:0;box-shadow:0 4px 0 #4d1531;font-family:inherit}
+input{background:#9bbc0f;color:#0f380f;border:3px solid #0f380f;border-radius:0;font-family:inherit}
+input::placeholder{color:#306230}
+.caixa,dialog{background:#8bac0f;color:#0f380f;border:4px solid #0f380f;border-radius:0}
+.dica{color:#26361f}.msg,#aviso{color:#8a0020}
+#hud{display:grid;grid-template-columns:1fr 1fr;background:#0f380f;color:#9bbc0f;padding:8px}
+#hud .h-p1,#hud .h-p2{background:#9bbc0f;text-align:center;font-size:1.3rem}
+#palco{border:18px solid #555a66;border-radius:10px 10px 40px 10px}
+canvas{background:#9bbc0f;border-radius:0}
+#painel{background:#9bbc0ff2;border-radius:0}
+
+</style>
+</head>
+<body>
+<header><h1>Cobras em Duelo</h1><div><button id="btRanking">Ranking</button> <button id="btAjuda">Ajuda (F1)</button> <button id="btSair" hidden>Trocar jogadores</button></div></header>
+<main>
+<p id="aviso" role="alert"></p>
+<section id="login" class="tela">
+  <p><b>Objetivo:</b> <span class="objetivo"></span></p>
+  <div class="duas">
+    <div class="caixa conta" data-i="0"><h2>Jogador 1</h2><input placeholder="Nome" maxlength="15"><input type="password" placeholder="Senha"><p class="msg" role="alert"></p></div>
+    <div class="caixa conta" data-i="1"><h2>Jogador 2 (opcional)</h2><input placeholder="Nome" maxlength="15"><input type="password" placeholder="Senha"><p class="msg" role="alert"></p></div>
+  </div>
+  <p class="dica">Nome: 2 a 15 caracteres. Senha: 4 ou mais caracteres. Contas e ranking ficam salvos só neste navegador.</p>
+  <button id="btJogar" type="button">▶ Entrar e jogar</button>
+  <p class="dica">Nome novo cria a conta automaticamente.</p>
+</section>
+<section id="jogo" class="tela" hidden>
+  <div id="hud"></div>
+  <div id="palco"><canvas id="mapa" width="800" height="560"></canvas><div id="painel"></div></div>
+  <div id="toque"></div>
+  <p class="dica"><span class="objetivo"></span> (F1 = ajuda e pausa)</p>
+</section>
+<section id="ranking" class="tela caixa" hidden>
+  <h2>Ranking</h2>
+  <div class="rolagem"><table><thead><tr><th>#</th><th>Jogador</th><th>Pontos</th><th>Recorde</th><th>Vitórias</th><th>Partidas</th><th>Maior fase</th></tr></thead><tbody></tbody></table></div>
+  <button id="btVoltar">Voltar</button>
+</section>
+</main>
+<dialog id="ajuda"><h2>Como jogar</h2><div id="ajudaTexto"></div><button id="btFechar">Entendi</button></dialog>
+<script>
+"use strict";
+const TEMA = {cores:["#0f380f","#8b2f5a"], fundo:"#9bbc0f"};
+const JOGO = (() => {
+  const T = 20, C = 40, L = 28;
+  const D = {cima:[0,-1], baixo:[0,1], esq:[-1,0], dir:[1,0]};
+  let cobras, fruta, muros, relogio, intervalo;
+  const igual = (a,b) => a[0]===b[0] && a[1]===b[1];
+  function novaFruta() {
+    do fruta = [sorteio(C), sorteio(L)];
+    while (muros.some(m => igual(m,fruta)) || cobras.some(s => s.corpo.some(p => igual(p,fruta))));
+  }
+  return {
+    id:"cobras_", usaAcao:false, exige2:true,
+    fases:["Arena Livre","Pilares","Labirinto"],
+    objetivo:"vencer mais rodadas: coma 8 frutas primeiro ou faça o rival bater.",
+    ajuda:["Cada fruta vale 10 pontos e faz a cobra crescer.","Bater em parede, muro ou cobra perde a rodada (o rival ganha 50 pontos).","A cada fase há mais muros e mais velocidade. Não dá para inverter a direção."],
+    iniciar(f) {
+      muros = [];
+      if (f >= 1) for (const x of [10,29]) for (let y=6; y<11; y++) muros.push([x,y],[x,y+11]);
+      if (f >= 2) for (let x=15; x<25; x++) muros.push([x,5],[x,22]);
+      cobras = [{corpo:[[5,14],[4,14],[3,14]], d:"dir"}, {corpo:[[34,13],[35,13],[36,13]], d:"esq"}]
+        .map(s => ({...s, prox:s.d, frutas:0}));
+      intervalo = [.13,.11,.09][f]; relogio = 0; novaFruta();
+    },
+    atualizar(dt) {
+      cobras.forEach((s,i) => {
+        for (const d in D) if (apertou.has(CONTROLES[i][d]) && D[d][0] + D[s.d][0] !== 0 | D[d][1] + D[s.d][1] !== 0) s.prox = d;
+      });
+      relogio += dt;
+      if (relogio < intervalo) return;
+      relogio = 0;
+      const cabecas = cobras.map(s => { s.d = s.prox; return [s.corpo[0][0]+D[s.d][0], s.corpo[0][1]+D[s.d][1]]; });
+      const come = cabecas.map(h => igual(h,fruta));
+      cobras.forEach((s,i) => { s.corpo.unshift(cabecas[i]); if (!come[i]) s.corpo.pop(); });
+      const bateu = cabecas.map((h,i) => h[0]<0 || h[1]<0 || h[0]>=C || h[1]>=L || muros.some(m => igual(m,h)) ||
+        cobras.some((o,j) => o.corpo.some((p,n) => !(i===j && n===0) && igual(p,h))));
+      let vencedor = null;
+      if (bateu[0] || bateu[1]) vencedor = bateu[0] && bateu[1] ? -1 : bateu[0] ? 1 : 0;
+      else come.forEach((c,i) => { if (c) { P[i].pontos += 10; if (++cobras[i].frutas >= 8) vencedor = i; else novaFruta(); } });
+      if (vencedor === null) return;
+      if (vencedor >= 0) { P[vencedor].pontos += 50; P[vencedor].rodadas++; }
+      return {ok:true, texto: vencedor < 0 ? "Rodada empatada" : `${P[vencedor].nome} venceu a rodada!`};
+    },
+    status: () => `Frutas (meta 8): ${cobras[0].frutas} x ${cobras[1].frutas}`,
+    desenhar(c) {
+      c.fillStyle = "#306230"; muros.forEach(([x,y]) => c.fillRect(x*T, y*T, T-1, T-1));
+      cobras.forEach((s,i) => { c.fillStyle = CORES[i]; s.corpo.forEach(([x,y],n) => c.fillRect(x*T+(n?2:0), y*T+(n?2:0), T-(n?4:0), T-(n?4:0))); });
+      c.fillStyle = "#8a0020"; c.beginPath(); c.arc(fruta[0]*T+10, fruta[1]*T+10, 8, 0, 7); c.fill();
+    }
+  };
+})();
+
+/* ===== parte comum: login, ranking, fases, tutorial e F1 ===== */
+const $ = s => document.querySelector(s);
+const CORES = TEMA.cores;
+const W = 800, H = 560;
+const ctx = $("#mapa").getContext("2d");
+const teclas = new Set(), apertou = new Set();
+const CONTROLES = [
+  {cima:"KeyW", baixo:"KeyS", esq:"KeyA", dir:"KeyD", acao:"Space"},
+  {cima:"ArrowUp", baixo:"ArrowDown", esq:"ArrowLeft", dir:"ArrowRight", acao:"Enter"}
+];
+let jogadores = [null, null], P = [], fase = 0, estado = "espera", contagem = 0, tela = "login", anterior = "login";
+
+const memoria = {};
+function ler(k) { try { const v = localStorage.getItem(JOGO.id + k); return v ? JSON.parse(v) : (memoria[k] || {}); } catch { return memoria[k] || {}; } }
+function gravar(k, v) { memoria[k] = v; try { localStorage.setItem(JOGO.id + k, JSON.stringify(v)); } catch {} }
+function embaralhar(t) { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(16); }
+const sorteio = n => Math.floor(Math.random() * n);
+
+function mostrar(id) {
+  if (tela !== "ranking") anterior = tela;
+  tela = id;
+  document.querySelectorAll(".tela").forEach(t => t.hidden = t.id !== id);
+  $("#btSair").hidden = id === "login";
+  $("#aviso").textContent = "";
+  teclas.clear(); apertou.clear();
+}
+function abrirAjuda() {
+  $("#ajudaTexto").innerHTML = `<p><b>Objetivo:</b> ${JOGO.objetivo}</p>
+    <p><b>Jogador 1:</b> W A S D${JOGO.usaAcao ? " e Espaço" : ""}<br><b>Jogador 2:</b> setas${JOGO.usaAcao ? " e Enter" : ""}</p>
+    <ul>${JOGO.ajuda.map(a => `<li>${a}</li>`).join("")}</ul>
+    <p class="dica">${tela === "jogo" ? "O jogo está pausado. " : ""}Feche com F1 ou Esc.</p>`;
+  teclas.clear();
+  if (!$("#ajuda").open) $("#ajuda").showModal();
+}
+$("#btAjuda").onclick = e => { e.target.blur(); abrirAjuda(); };
+$("#btFechar").onclick = () => $("#ajuda").close();
+document.querySelectorAll(".objetivo").forEach(e => e.textContent = JOGO.objetivo);
+
+const caixas = [...document.querySelectorAll(".conta")];
+function entrar(i) {
+  const [n, s] = caixas[i].querySelectorAll("input"), msg = caixas[i].querySelector(".msg");
+  const nome = n.value.trim(), chave = "u_" + nome.toLowerCase(), senha = s.value;
+  const falha = t => { msg.textContent = t; return false; };
+  msg.textContent = "";
+  if (nome.length < 2 || nome.length > 15) return falha("Digite um nome com 2 a 15 caracteres.");
+  if (senha.length < 4) return falha("A senha precisa de 4 ou mais caracteres.");
+  if (i === 1 && jogadores[0]?.chave === chave) return falha("Use um nome diferente do Jogador 1.");
+  const contas = ler("contas"), hash = embaralhar(chave + ":" + senha);
+  if (!contas[chave]) { contas[chave] = {nome, senha:hash, pontos:0, recorde:0, vitorias:0, partidas:0, fase:0}; gravar("contas", contas); }
+  else if (contas[chave].senha !== hash) return falha("Senha incorreta para esse nome.");
+  jogadores[i] = {chave, nome: contas[chave].nome};
+  return true;
+}
+function entrarEJogar() {
+  jogadores = [null, null];
+  const [n2, s2] = caixas[1].querySelectorAll("input");
+  caixas[1].querySelector(".msg").textContent = "";
+  if (!entrar(0) || ((n2.value || s2.value) && !entrar(1))) return void ($("#aviso").textContent = "Confira o aviso em vermelho.");
+  document.querySelectorAll("input").forEach(e => { if (e.type === "password") e.value = ""; e.blur(); });
+  $("#btJogar").blur();
+  mostrar("jogo"); novaPartida(); scrollTo(0, 0);
+}
+$("#btJogar").onclick = entrarEJogar;
+document.querySelectorAll(".conta input").forEach(e => e.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); entrarEJogar(); } }));
+$("#btSair").onclick = () => {
+  jogadores = [null, null];
+  document.querySelectorAll(".conta input").forEach(e => e.value = "");
+  mostrar("login");
+};
+$("#btRanking").onclick = e => {
+  e.target.blur();
+  const lista = Object.values(ler("contas")).filter(c => c.partidas).sort((a, b) => b.pontos - a.pontos || b.recorde - a.recorde).slice(0, 20);
+  $("#ranking tbody").replaceChildren(...lista.map((c, i) => {
+    const tr = document.createElement("tr");
+    [i+1, c.nome, c.pontos, c.recorde, c.vitorias, c.partidas, c.fase].forEach(v => tr.insertCell().textContent = v);
+    return tr;
+  }));
+  mostrar("ranking");
+};
+$("#btVoltar").onclick = () => mostrar(anterior);
+
+function criarToque() {
+  $("#toque").replaceChildren(...P.map((_, i) => {
+    const pad = document.createElement("div"); pad.className = "pad";
+    [["acao","●",1,1],["cima","▲",2,1],["esq","◀",1,2],["baixo","▼",2,2],["dir","▶",3,2]].forEach(([k, t, col, lin]) => {
+      if (k === "acao" && !JOGO.usaAcao) return;
+      const bt = document.createElement("button"), cod = CONTROLES[i][k];
+      bt.textContent = t; bt.style.gridArea = `${lin} / ${col}`; bt.style.background = CORES[i];
+      bt.onpointerdown = e => { e.preventDefault(); teclas.add(cod); apertou.add(cod); };
+      bt.onpointerup = bt.onpointercancel = bt.onpointerleave = () => teclas.delete(cod);
+      pad.append(bt);
+    });
+    return pad;
+  }));
+}
+function novaPartida() {
+  const nomes = [jogadores[0].nome, jogadores[1]?.nome];
+  if (!nomes[1] && JOGO.exige2) nomes[1] = "Convidado";
+  P = nomes.filter(Boolean).map((nome, i) => ({nome, i, pontos:0, rodadas:0}));
+  fase = 0; estado = "espera"; JOGO.iniciar(0); criarToque();
+  painel(`<h2>Tutorial</h2><p><b>Objetivo:</b> ${JOGO.objetivo}</p>${JOGO.ajuda.map(a => `<p>${a}</p>`).join("")}
+    <p class="dica">J1: WASD${JOGO.usaAcao ? " + Espaço" : ""}${P[1] ? ` · J2: setas${JOGO.usaAcao ? " + Enter" : ""}` : ""}</p>`, "Começar", comecarFase);
+  placar();
+}
+function comecarFase() { JOGO.iniciar(fase); estado = "preparar"; contagem = 3; teclas.clear(); apertou.clear(); }
+function painel(html, botao, acao) {
+  const p = $("#painel");
+  p.hidden = !html; p.innerHTML = html || "";
+  if (botao) { const b = document.createElement("button"); b.textContent = botao; b.onclick = () => { b.blur(); acao(); }; p.append(b); }
+}
+function placar() {
+  $("#hud").replaceChildren(...[`Fase ${fase+1}/${JOGO.fases.length}: ${JOGO.fases[fase]}`, JOGO.status(),
+    ...P.map(j => `${j.nome}: ${j.pontos}`)].map((t, i) => {
+    const s = document.createElement("span"); s.textContent = t; s.className = ["h-fase","h-status","h-p1","h-p2"][i]; if (i > 1) s.style.color = CORES[i-2]; return s;
+  }));
+}
+function fimDeFase(r) {
+  const ultima = fase === JOGO.fases.length - 1;
+  if (r.ok && !ultima) {
+    estado = "entre";
+    return painel(`<h2>${r.texto || "Fase concluída!"}</h2>`, "Próxima fase", () => { fase++; comecarFase(); });
+  }
+  estado = "fim";
+  let campeoes;
+  if (JOGO.exige2) {  // disputa: vence quem ganhou mais rodadas; desempate por pontos
+    const nota = j => j.rodadas * 100000 + j.pontos, top = Math.max(...P.map(nota));
+    campeoes = P.filter(j => nota(j) === top);
+    if (campeoes.length > 1) campeoes = [];
+  } else {            // cooperativo: só há vitória se completar tudo
+    const top = Math.max(...P.map(j => j.pontos));
+    campeoes = r.ok ? P.filter(j => j.pontos === top) : [];
+  }
+  const contas = ler("contas");
+  P.forEach((j, i) => {
+    const c = jogadores[i] && contas[jogadores[i].chave];
+    if (!c) return;
+    c.pontos += j.pontos; c.recorde = Math.max(c.recorde, j.pontos); c.partidas++;
+    c.vitorias += campeoes.includes(j) ? 1 : 0; c.fase = Math.max(c.fase, fase + 1);
+  });
+  gravar("contas", contas);
+  const titulo = JOGO.exige2 ? (campeoes.length ? `${campeoes[0].nome} venceu!` : "Empate!")
+                             : (r.ok ? "Vitória! Todas as fases concluídas" : "Fim de jogo");
+  painel(`<h2>${titulo}</h2>${P.map(j => `<p>${j.nome}: ${j.pontos} pontos</p>`).join("")}`, "Jogar de novo", novaPartida);
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "F1") { e.preventDefault(); $("#ajuda").open ? $("#ajuda").close() : abrirAjuda(); return; }
+  if (tela !== "jogo" || $("#ajuda").open || (estado !== "jogando" && estado !== "preparar")) return;
+  e.preventDefault();
+  if (!e.repeat) apertou.add(e.code);
+  teclas.add(e.code);
+});
+document.addEventListener("keyup", e => teclas.delete(e.code));
+addEventListener("blur", () => teclas.clear());
+
+function passo(dt) {
+  if (tela !== "jogo" || $("#ajuda").open) return;
+  if (estado === "preparar") {
+    contagem -= dt;
+    painel(`<h2>Fase ${fase+1}: ${JOGO.fases[fase]}</h2><h2>${Math.max(1, Math.ceil(contagem))}</h2>`);
+    if (contagem <= 0) { estado = "jogando"; painel(); apertou.clear(); }
+  } else if (estado === "jogando") {
+    const r = JOGO.atualizar(dt);
+    apertou.clear();
+    if (r) fimDeFase(r);
+  }
+}
+let ultimo = performance.now();
+function quadro(agora) {
+  const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  passo(dt);
+  if (tela === "jogo") { ctx.clearRect(0, 0, W, H); JOGO.desenhar(ctx); placar(); }
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
